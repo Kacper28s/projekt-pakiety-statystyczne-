@@ -1,0 +1,6 @@
+dane_szpitalne.csv
+*.pdf
+.Rproj.user
+.Rhistory
+.RData
+dane_wybrane.csv

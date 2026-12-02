@@ -1,0 +1,102 @@
+---
+title: "Analiza kosztów i czasu hospitalizacji w regionie Hudson Valley (2023)"
+author: "Zuzanna Huber, Kacper Jaworski"
+format:
+  pdf:
+    toc: true
+    toc-title: "Spis treści"
+    number-sections: true
+    lang: pl
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(knitr)
+
+dane <- read_csv("dane_hudson_valley.csv") %>%
+  mutate(
+    hospital_county = as.factor(hospital_county),
+    gender = as.factor(gender),
+    age_group = factor(
+      age_group,
+      levels = c("0 to 17", "18 to 29", "30 to 49", "50 to 69", "70 or Older"),
+      ordered = TRUE
+    ),
+    type_of_admission = as.factor(type_of_admission),
+    severity = factor(
+      apr_severity_of_illness_code,
+      levels = c(1, 2, 3, 4),
+      labels = c("Minor (1)", "Moderate (2)", "Major (3)", "Extreme (4)"),
+      ordered = TRUE
+    ),
+    apr_risk_of_mortality = factor(
+      apr_risk_of_mortality,
+      levels = c("Minor", "Moderate", "Major", "Extreme"),
+      ordered = TRUE
+    ),
+    apr_medical_surgical_description = as.factor(apr_medical_surgical_description),
+    payment_typology_1 = as.factor(payment_typology_1),
+    emergency_ed = as.factor(emergency_department_indicator)
+  )
+```
+
+# Opis danych i cel analizy
+
+## Pochodzenie i zakres zbioru danych
+
+Analizowane dane pochodzą z publicznego rejestru wypisów szpitalnych stanu Nowy Jork — **SPARCS** (*Statewide Planning and Research Cooperative System*), udostępnianego przez Departament Zdrowia Stanu Nowy Jork (*New York State Department of Health*) za pośrednictwem oficjalnego repozytorium otwartych danych rządowych **HealthData.gov**. Zbiór obejmuje zakończone hospitalizacje w **2023 roku**, w których pojedyncza obserwacja to jeden wypis pacjenta ze szpitala.
+
+Baza stanowa zawiera ponad 2,1 miliona obserwacji opisanych pierwotnie 33 zmiennymi. Na potrzeby niniejszego opracowania zakres badania zawężono do obszaru obsługi szpitalnej (**Hudson Valley**), który obejmuje **237 546** pierwotnych obserwacji pochodzących z **31 placówek szpitalnych** funkcjonujących na terenie **7 hrabstw**. Region ten wybrano ze względu na zróżnicowanie liczby obserwacji pomiędzy poszczególnymi hrabstwami — znajdziemy tu jedno bardzo duże hrabstwo o dominującej liczbie wypisów, trzy hrabstwa o średniej liczbie rekordów oraz trzy wyraźnie mniejsze:
+
+* **hrabstwo o bardzo dużej liczbie obserwacji:** *Westchester* (121 205),
+* **hrabstwa o średniej liczbie obserwacji:** *Dutchess* (36 387), *Orange* (36 113) oraz *Rockland* (30 655),
+* **hrabstwa o małej liczbie obserwacji:** *Ulster* (6 247), *Sullivan* (3 649) oraz *Putnam* (3 290).
+
+## Charakterystyka badanych zmiennych
+
+Po wstępnej selekcji w analizowanym zbiorze pozostawiono 19 zmiennych opisujących przebieg, kontekst demograficzny oraz wymiar finansowy każdej hospitalizacji. Ze względu na dobór odpowiednich metod statystycznych podzielono je na trzy grupy:
+
+### Zmienne ciągłe
+* **`length_of_stay`** – czas trwania hospitalizacji wyrażony w dniach (przyjmuje wartości całkowite od 1 do 120, gdzie 120 oznacza pobyty trwające 120 dni lub dłużej).
+* **`total_costs`** – szacunkowy rzeczywisty koszt leczenia poniesiony przez szpital (w USD).
+* **`total_charges`** – całkowita kwota zafakturowana przez szpital za wykonane świadczenia medyczne przed uwzględnieniem ulg i rozliczeń z ubezpieczycielem (w USD).
+
+### Zmienne kategoryczne porządkowe
+* **`age_group`** – przedział wiekowy pacjenta w chwili przyjęcia do szpitala, uporządkowany rosnąco w pięciu kategoriach (`0 - 17`, `18 - 29`, `30 - 49`, `50 - 69`, `70 - Older`).
+* **`apr_severity_of_illness_code`** – czterostopniowa skala stopnia ciężkości stanu pacjenta według klasyfikacji APR-DRG (1 – *Minor*, 2 – *Moderate*, 3 – *Major*, 4 – *Extreme*).
+* **`apr_risk_of_mortality`** – czterostopniowa skala szacowanego ryzyka zgonu podczas hospitalizacji według klasyfikacji APR-DRG (*Minor*, *Moderate*, *Major*, *Extreme*).
+
+### Zmienne kategoryczne nominalne
+* **`hospital_county`** – nazwa hrabstwa w regionie Hudson Valley, na terenie którego znajduje się szpital (7 kategorii).
+* **`permanent_facility_id`** – identyfikator placówki szpitalnej (31 szpitali).
+* **`gender`** – płeć pacjenta (`F` – kobieta, `M` – mężczyzna, `Unknown` – nieokreślona).
+* **`race`** – deklarowana rasa pacjenta.
+* **`ethnicity`** – pochodzenie etniczne pacjenta (`Not Span/Hispanic`, `Spanish/Hispanic`, `Multi-ethnic`, `Unknown`).
+* **`type_of_admission`** – tryb przyjęcia pacjenta do szpitala (np. *Emergency*, *Elective*, *Urgent*, *Newborn*, *Trauma*, *Unknown*).
+* **`emergency_department_indicator`** – wskaźnik informujący, czy hospitalizacja była poprzedzona pobytem na szpitalnym oddziale ratunkowym (`Y` / `N`).
+* **`patient_disposition`** – status wypisu pacjenta określający dalsze losy po zakończeniu hospitalizacji (np. wypis do domu, przeniesienie do innej placówki opiekuńczej, zgon).
+* **`ccsr_diagnosis_code`** – kod głównej kategorii diagnostycznej według klasyfikacji CCSR (*Clinical Classifications Software Refined*).
+* **`ccsr_procedure_code`** – kod głównej procedury medycznej wykonanej podczas pobytu według klasyfikacji CCSR (wartość `None` oznacza brak procedury zabiegowej).
+* **`apr_mdc_code`** – kod głównej kategorii diagnostycznej (*Major Diagnostic Category*) przypisującej schorzenie do określonego układu narządowego.
+* **`apr_medical_surgical_description`** – klasyfikacja charakteru leczenia w podziale na pobyt zachowawczy (*Medical*) oraz zabiegowy (*Surgical*).
+* **`payment_typology_1`** – główne źródło finansowania hospitalizacji (np. *Medicare*, *Medicaid*, *Private Health Insurance*, *Blue Cross/Blue Shield*, *Self-Pay*).
+
+
+## Cel analizy i pytania badawcze
+
+Głównym celem niniejszego badania jest identyfikacja kluczowych czynników klinicznych, demograficznych oraz terytorialnych, które kształtują rzeczywisty koszt hospitalizacji (`total_costs`), kwotę zafakturowaną przez placówkę (`total_charges`) oraz czas trwania pobytu pacjenta (`length_of_stay`) w szpitalach regionu Hudson Valley w 2023 roku.
+
+W trakcie analizy poszukujemy odpowiedzi na następujące pytania badawcze:
+
+1. **Wpływ ciężkości stanu klinicznego i rodzaju leczenia na koszty oraz czas pobytu:** W jakim stopniu stopień ciężkości choroby (`apr_severity_of_illness_code`) oraz charakter leczenia (zachowawczy *Medical* vs zabiegowy *Surgical*) różnicują rzeczywisty koszt hospitalizacji i długość pobytu pacjenta?
+2. **Koszt i czasochłonność procedur zabiegowych:** O ile wyższe są koszty leczenia oraz czas hospitalizacji u pacjentów, u których wykonano procedurę zabiegową (`ccsr_procedure_code != "None"`), w porównaniu do pacjentów leczonych wyłącznie zachowawczo?
+3. **Struktura i kosztowność głównych kategorii schorzeń:** Które główne kategorie diagnostyczne (`apr_mdc_code` / `ccsr_diagnosis_code`) dominują pod względem liczby hospitalizacji w regionie Hudson Valley, a które generują najwyższy jednostkowy koszt leczenia?
+4. **Profil hospitalizacji w zależności od wieku pacjenta:** Jak wraz z wiekiem pacjenta (`age_group`) zmieniają się długość pobytu (`length_of_stay`), stopień ciężkości choroby oraz dalsze losy pacjenta po wypisie (`patient_disposition` — np. powrót do domu vs przeniesienie do ośrodka opiekuńczego)?
+5. **Zróżnicowanie hospitalizacji ze względu na płeć i wiek:** Czy pomiędzy kobietami a mężczyznami (`gender`) występują istotne różnice w strukturze głównych kategorii diagnostycznych oraz w kosztach hospitalizacji przy uwzględnieniu grup wiekowych?
+6. **Zależność między czasem pobytu a kosztem leczenia:** Jak silna jest zależność pomiędzy długością hospitalizacji (`length_of_stay`) a jej kosztem całkowitym (`total_costs`) oraz czy koszt pojedynczego dnia pobytu maleje wraz z wydłużaniem się hospitalizacji?
+7. **Zróżnicowanie terytorialne w obrębie regionu Hudson Valley:** Czy pacjenci o tym samym stopniu ciężkości choroby generują zbliżone koszty leczenia w dużym hrabstwie metropolitalnym (*Westchester*) oraz w średnich i mniejszych hrabstwach regionu (`hospital_county`)?
