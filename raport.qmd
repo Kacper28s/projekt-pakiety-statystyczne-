@@ -1,12 +1,14 @@
 ---
 title: "Analiza kosztów i czasu hospitalizacji w regionie Hudson Valley (2023)"
 author: "Zuzanna Huber, Kacper Jaworski"
+lang: pl
 format:
   pdf:
     toc: true
     toc-title: "Spis treści"
     number-sections: true
-    lang: pl
+    colorlinks: true
+    urlcolor: "blue"
 execute:
   echo: false
   warning: false
@@ -20,6 +22,7 @@ library(knitr)
 
 dane <- read_csv("dane_hudson_valley.csv") %>%
   mutate(
+    charge_cost_diff = total_charges - total_costs,
     hospital_county = as.factor(hospital_county),
     gender = as.factor(gender),
     age_group = factor(
@@ -49,29 +52,30 @@ dane <- read_csv("dane_hudson_valley.csv") %>%
 
 ## Pochodzenie i zakres zbioru danych
 
-Analizowane dane pochodzą z publicznego rejestru wypisów szpitalnych stanu Nowy Jork — **SPARCS** (*Statewide Planning and Research Cooperative System*), udostępnianego przez Departament Zdrowia Stanu Nowy Jork (*New York State Department of Health*) za pośrednictwem oficjalnego repozytorium otwartych danych rządowych **HealthData.gov**. Zbiór obejmuje zakończone hospitalizacje w **2023 roku**, w których pojedyncza obserwacja to jeden wypis pacjenta ze szpitala.
+Analizowane dane pochodzą z publicznego rejestru wypisów szpitalnych stanu Nowy Jork — [SPARCS](https://health.data.ny.gov/Health/Hospital-Inpatient-Discharges-SPARCS-De-Identified/22g3-z7e7) (*Statewide Planning and Research Cooperative System*), udostępnianego przez Departament Zdrowia Stanu Nowy Jork (*New York State Department of Health*) za pośrednictwem oficjalnego repozytorium otwartych danych rządowych [HealthData.gov](https://healthdata.gov/). Zbiór obejmuje zakończone hospitalizacje w 2023 roku, w których pojedyncza obserwacja to jeden wypis pacjenta ze szpitala.
 
-Baza stanowa zawiera ponad 2,1 miliona obserwacji opisanych pierwotnie 33 zmiennymi. Na potrzeby niniejszego opracowania zakres badania zawężono do obszaru obsługi szpitalnej (**Hudson Valley**), który obejmuje **237 546** pierwotnych obserwacji pochodzących z **31 placówek szpitalnych** funkcjonujących na terenie **7 hrabstw**. Region ten wybrano ze względu na zróżnicowanie liczby obserwacji pomiędzy poszczególnymi hrabstwami — znajdziemy tu jedno bardzo duże hrabstwo o dominującej liczbie wypisów, trzy hrabstwa o średniej liczbie rekordów oraz trzy wyraźnie mniejsze:
+Baza stanowa zawiera ponad 2,1 miliona obserwacji opisanych 33 zmiennymi. Na potrzeby opracowania zakres badania zawężono do obszaru obsługi szpitalnej Hudson Valley, który obejmuje 237 546 obserwacji na terenie 7 hrabstw. Region ten wybrano ze względu na zróżnicowanie liczby obserwacji pomiędzy poszczególnymi hrabstwami — znajdziemy tu jedno bardzo duże hrabstwo, trzy hrabstwa o średniej liczbie rekordów oraz trzy wyraźnie mniejsze:
 
-- **hrabstwo o bardzo dużej liczbie obserwacji:** *Westchester* (121 205),
-- **hrabstwa o średniej liczbie obserwacji:** *Dutchess* (36 387), *Orange* (36 113) oraz *Rockland* (30 655),
-- **hrabstwa o małej liczbie obserwacji:** *Ulster* (6 247), *Sullivan* (3 649) oraz *Putnam* (3 290).
+- **Hrabstwo o bardzo dużej liczbie obserwacji:** *Westchester* (121 205),
+- **Hrabstwa o średniej liczbie obserwacji:** *Dutchess* (36 387), *Orange* (36 113) oraz *Rockland* (30 655),
+- **Hrabstwa o małej liczbie obserwacji:** *Ulster* (6 247), *Sullivan* (3 649) oraz *Putnam* (3 290).
 
 ## Opis zmiennych
 
-Analizowany zbiór obejmuje 19 zmiennych opisujących przebieg leczenia, kontekst demograficzny oraz wymiar finansowy każdej hospitalizacji. Ze względu na dobór odpowiednich metod statystycznych zmienne podzielono na trzy grupy:
+Analizowany zbiór obejmuje 19 zmiennych z rejestru SPARCS oraz 1 zmienną utworzoną na potrzeby badania, opisujących przebieg leczenia, kontekst demograficzny oraz wymiar finansowy każdej hospitalizacji. Zmienne podzielono na trzy grupy:
 
 ### Zmienne ciągłe
 - **`length_of_stay`** – czas trwania hospitalizacji wyrażony w dniach (przyjmuje wartości całkowite od 1 do 120, gdzie 120 oznacza pobyty trwające 120 dni lub dłużej).
 - **`total_costs`** – szacunkowy rzeczywisty koszt leczenia poniesiony przez szpital (w USD).
-- **`total_charges`** – całkowita kwota zafakturowana przez szpital za wykonane świadczenia medyczne przed uwzględnieniem ulg i rozliczeń z ubezpieczycielem (w USD).
+- **`total_charges`** – całkowita kwota zafakturowana przez szpital za świadczenia medyczne (w USD).
+- **`charge_cost_diff`** – zmienna utworzona jako różnica między `total_charges` a `total_costs` (w USD), rozumiana jako marża szpitala
 
 ### Zmienne kategoryczne porządkowe
-- **`age_group`** – przedział wiekowy pacjenta w chwili przyjęcia do szpitala, uporządkowany rosnąco w pięciu kategoriach (`0 to 17`, `18 to 29`, `30 to 49`, `50 to 69`, `70 or Older`).
+- **`age_group`** – przedział wiekowy pacjenta w chwili przyjęcia do szpitala (`0 to 17`, `18 to 29`, `30 to 49`, `50 to 69`, `70 or Older`).
 - **`apr_severity_of_illness_code`** – czterostopniowa skala stopnia ciężkości stanu pacjenta według klasyfikacji APR-DRG (1 – *Minor*, 2 – *Moderate*, 3 – *Major*, 4 – *Extreme*).
 - **`apr_risk_of_mortality`** – czterostopniowa skala szacowanego ryzyka zgonu podczas hospitalizacji według klasyfikacji APR-DRG (*Minor*, *Moderate*, *Major*, *Extreme*).
 
-### Zmienne kategoryczne nominalne
+### Zmienne kategoryczne
 - **`hospital_county`** – nazwa hrabstwa w regionie Hudson Valley, na terenie którego znajduje się szpital (7 kategorii).
 - **`permanent_facility_id`** – identyfikator placówki szpitalnej (31 szpitali).
 - **`gender`** – płeć pacjenta (`F` – kobieta, `M` – mężczyzna, `Unknown` – nieokreślona).
@@ -79,7 +83,7 @@ Analizowany zbiór obejmuje 19 zmiennych opisujących przebieg leczenia, konteks
 - **`ethnicity`** – pochodzenie etniczne pacjenta (`Not Span/Hispanic`, `Spanish/Hispanic`, `Multi-ethnic`, `Unknown`).
 - **`type_of_admission`** – tryb przyjęcia pacjenta do szpitala (np. *Emergency*, *Elective*, *Urgent*, *Newborn*, *Trauma*, *Unknown*).
 - **`emergency_department_indicator`** – wskaźnik informujący, czy hospitalizacja była poprzedzona pobytem na szpitalnym oddziale ratunkowym (`Y` / `N`).
-- **`patient_disposition`** – status wypisu pacjenta określający dalsze losy po zakończeniu hospitalizacji (np. wypis do domu, przeniesienie do innej placówki opiekuńczej, zgon).
+- **`patient_disposition`** – status wypisu pacjenta po zakończeniu hospitalizacji (np. wypis do domu, przeniesienie do innej placówki opiekuńczej, zgon).
 - **`ccsr_diagnosis_code`** – kod głównej kategorii diagnostycznej według klasyfikacji CCSR (*Clinical Classifications Software Refined*).
 - **`ccsr_procedure_code`** – kod głównej procedury medycznej wykonanej podczas pobytu według klasyfikacji CCSR (wartość `None` oznacza brak procedury zabiegowej).
 - **`apr_mdc_code`** – kod głównej kategorii diagnostycznej (*Major Diagnostic Category*) przypisującej schorzenie do określonego układu narządowego.
@@ -88,57 +92,60 @@ Analizowany zbiór obejmuje 19 zmiennych opisujących przebieg leczenia, konteks
 
 ## Cel analizy i pytania badawcze
 
-Głównym celem niniejszego badania jest identyfikacja kluczowych czynników klinicznych, demograficznych oraz terytorialnych, które kształtują rzeczywisty koszt hospitalizacji (`total_costs`), kwotę zafakturowaną przez placówkę (`total_charges`) oraz czas trwania pobytu pacjenta (`length_of_stay`) w szpitalach regionu Hudson Valley w 2023 roku.
+Głównym celem analizy jest znalezienie kluczowych czynników, które kształtują koszt hospitalizacji, kwotę zafakturowaną przez placówkę oraz czas trwania pobytu pacjenta w szpitalach regionu Hudson Valley w 2023 roku.
 
-W trakcie analizy poszukujemy odpowiedzi na następujące pytania badawcze:
+Pytania badawcze, które pomogą nam odpowiedzieć:
 
-1. **Wpływ ciężkości stanu klinicznego i rodzaju leczenia na koszty oraz czas pobytu:** W jakim stopniu stopień ciężkości choroby (`apr_severity_of_illness_code`) oraz charakter leczenia (zachowawczy *Medical* vs zabiegowy *Surgical*) różnicują rzeczywisty koszt hospitalizacji i długość pobytu pacjenta?
-2. **Koszt i czasochłonność procedur zabiegowych:** O ile wyższe są koszty leczenia oraz czas hospitalizacji u pacjentów, u których wykonano procedurę zabiegową (`ccsr_procedure_code != "None"`), w porównaniu do pacjentów leczonych wyłącznie zachowawczo?
-3. **Struktura i kosztowność głównych kategorii schorzeń:** Które główne kategorie diagnostyczne (`apr_mdc_code` / `ccsr_diagnosis_code`) dominują pod względem liczby hospitalizacji w regionie Hudson Valley, a które generują najwyższy jednostkowy koszt leczenia?
-4. **Profil hospitalizacji w zależności od wieku pacjenta:** Jak wraz z wiekiem pacjenta (`age_group`) zmieniają się długość pobytu (`length_of_stay`), stopień ciężkości choroby oraz dalsze losy pacjenta po wypisie (`patient_disposition` — np. powrót do domu vs przeniesienie do ośrodka opiekuńczego)?
-5. **Zróżnicowanie hospitalizacji ze względu na płeć i wiek:** Czy pomiędzy kobietami a mężczyznami (`gender`) występują istotne różnice w strukturze głównych kategorii diagnostycznych oraz w kosztach hospitalizacji przy uwzględnieniu grup wiekowych?
-6. **Zależność między czasem pobytu a kosztem leczenia:** Jak silna jest zależność pomiędzy długością hospitalizacji (`length_of_stay`) a jej kosztem całkowitym (`total_costs`) oraz czy koszt pojedynczego dnia pobytu maleje wraz z wydłużaniem się hospitalizacji?
-7. **Zróżnicowanie terytorialne w obrębie regionu Hudson Valley:** Czy pacjenci o tym samym stopniu ciężkości choroby generują zbliżone koszty leczenia w dużym hrabstwie metropolitalnym (*Westchester*) oraz w średnich i mniejszych hrabstwach regionu (`hospital_county`)?
+1. W jakim stopniu stopień ciężkości choroby oraz charakter leczenia zmieniają rzeczywisty koszt hospitalizacji i długość pobytu pacjenta?
+2. O ile wyższe są koszty leczenia oraz czas hospitalizacji u pacjentów, u których wykonano zabieg lub procedurę medyczną, w porównaniu do pacjentów leczonych bez procedury?
+3. Które główne kategorie diagnostyczne dominują pod względem liczby hospitalizacji w regionie Hudson Valley, a które generują najwyższy jednostkowy koszt leczenia?
+4. Jak wraz z wiekiem pacjenta zmieniają się długość pobytu, stopień ciężkości choroby oraz dalsze losy pacjenta po wypisie (np. powrót do domu vs przeniesienie do ośrodka opiekuńczego)?
+5. Czy pomiędzy kobietami a mężczyznami występują istotne różnice w strukturze głównych kategorii diagnostycznych oraz w kosztach hospitalizacji przy uwzględnieniu grup wiekowych?
+6. Jak silna jest zależność pomiędzy długością hospitalizacji a jej kosztem całkowitym oraz czy koszt pojedynczego dnia pobytu maleje wraz z wydłużaniem się hospitalizacji?
+7. Czy pacjenci o tym samym stopniu ciężkości choroby generują zbliżone koszty leczenia w dużym hrabstwie metropolitalnym (*Westchester*) oraz w średnich i mniejszych hrabstwach regionu?
 
 
 # Wczytanie i przygotowanie danych
 
-Surowy zbiór danych stanu Nowy Jork wymagał wstępnego przetworzenia, aby wyodrębnić badany region, usunąć nadmiarowe kolumny i ujednolicić typy zmiennych przed właściwą analizą. Wszystkie operacje wykonano w środowisku R przy użyciu pakietów z rodziny `tidyverse` oraz pakietu `janitor` (ujednolicenie nazw kolumn do konwencji *snake_case*).
+Oryginalny zbiór danych wymagał edytowania, aby wyodrębnić badany region, usunąć nadmiarowe kolumny i ujednolicić typy zmiennych przed analizą.
 
 ## Selekcja zmiennych
 
-Po zawężeniu zbioru do regionu **Hudson Valley** z wyjściowych 33 kolumn odrzucono 14 zmiennych. Można je podzielić na trzy grupy:
+Po zawężeniu zbioru do regionu Hudson Valley z wyjściowych 33 kolumn odrzucono 14 zmiennych. Można je podzielić na trzy grupy:
 
 ### Zmienne stałe po zawężeniu danych
-- **`hospital_service_area`** – po odfiltrowaniu regionu wszystkie rekordy przyjmują tę samą wartość (*Hudson Valley*).
+- **`hospital_service_area`** – po odfiltrowaniu regionu wszystkie rekordy przyjmują wartość Hudson Valley.
 - **`discharge_year`** – cały zbiór obejmuje wyłącznie wypisy z `2023` roku.
 
-### Zmienne zduplikowane (powielające informację zawartą w kodach)
-- **`operating_certificate_number`** oraz **`facility_name`** – odrzucono je, ponieważ w analizie korzystamy ze zmiennej `permanent_facility_id`, która daje dokładnie tę samą informację o placówce w formie jednoznacznego identyfikatora.
-- **`ccsr_diagnosis_description`**, **`ccsr_procedure_description`**, **`apr_mdc_description`** oraz **`apr_severity_of_illness_description`** – pełne opisy tekstowe odrzucono, ponieważ posługujemy się odpowiadającymi im zmiennymi kodowymi (`ccsr_diagnosis_code`, `ccsr_procedure_code`, `apr_mdc_code`, `apr_severity_of_illness_code`), które niosą tę samą informację w krótszej i wygodniejszej do analizy postaci.
+### Zmienne duplikujące tę samą informację 
+- **`operating_certificate_number`** oraz **`facility_name`** – podczas analizy korzystamy ze zmiennej `permanent_facility_id`, która daje informację o placówce w formie jednoznacznego identyfikatora.
+- **`ccsr_diagnosis_description`**, **`ccsr_procedure_description`**, **`apr_mdc_description`** oraz **`apr_severity_of_illness_description`** – posługujemy się odpowiadającymi im zmiennymi kodowymi (`ccsr_diagnosis_code`, `ccsr_procedure_code`, `apr_mdc_code`, `apr_severity_of_illness_code`).
 
 ### Zmienne zbędne z perspektywy pytań badawczych lub o dużym udziale braków
 - **`zip_code_3_digits`** – trzycyfrowy kod pocztowy pacjenta nie jest wykorzystywany w żadnym z postawionych pytań badawczych.
-- **`apr_drg_code`** oraz **`apr_drg_description`** – szczegółowe kody rozliczeniowe odrzucono na rzecz bardziej ogólnych klasyfikacji medycznych (`apr_mdc_code` oraz `ccsr_diagnosis_code`).
+- **`apr_drg_code`** oraz **`apr_drg_description`** – korzystamy z bardziej ogólnych klasyfikacji medycznych (`apr_mdc_code` oraz `ccsr_diagnosis_code`).
 - **`birth_weight`** – masa urodzeniowa dotyczy wyłącznie hospitalizacji noworodków, przez co ponad 90% wierszy w tej kolumnie stanowią braki danych.
-- **`payment_typology_2`** oraz **`payment_typology_3`** – wskazują kolejnego ubezpieczyciela w przypadku współfinansowania pobytu; dla większości pacjentów nie występują (wysoki odsetek braków), a w analizie opieramy się na głównym płatniku (`payment_typology_1`).
+- **`payment_typology_2`** oraz **`payment_typology_3`** – wskazują kolejnego ubezpieczyciela w przypadku współfinansowania pobytu; dla większości pacjentów nie występują, w analizie opieramy się na głównym płatniku (`payment_typology_1`).
 
 ## Obsługa braków danych i czyszczenie obserwacji
 
 W kolejnym kroku sprawdzono kompletność i spójność wszystkich 237 546 rekordów w obrębie pozostawionych 19 zmiennych:
 
-1. **Rozróżnienie braku informacji od braku procedury (`ccsr_procedure_code`):** Wartości `NA` w kolumnie głównej procedury medycznej nie oznaczają błędu w danych, lecz pobyt zachowawczy bez wykonywania zabiegu. Z tego powodu braki w tej kolumnie oznaczono jako kategorię `"None"`.
-2. **Ujednolicenie nieokreślonych kategorii:** W zmiennych `gender` (wartość `"U"`) oraz `type_of_admission` (wartość `"Not Available"`) zastosowano wspólną etykietę `"Unknown"`.
-3. **Usunięcie nieklasyfikowalnych rekordów APR-DRG (40 obserwacji):** Ze zbioru usunięto dokładnie **40 wierszy** (0,017% wszystkich obserwacji), w których brakowało oceny ryzyka zgonu (`apr_risk_of_mortality`), stopień ciężkości choroby wynosił `0` (`apr_severity_of_illness_code == 0`) lub charakter leczenia opisano jako `"Not Applicable"`.
+1. **Rozróżnienie braku informacji od braku procedury (`ccsr_procedure_code`):** Wartości `NA` w kolumnie głównej procedury medycznej nie oznaczają błędu w danych, lecz pobyt bez wykonywania zabiegu. Braki w tej kolumnie oznaczono jako `"None"`.
+2. **Ujednolicenie nieokreślonych kategorii:** W zmiennych `gender` (wartość `"U"`) oraz `type_of_admission` (wartość `"Not Available"`) zmieniono na `"Unknown"`.
+3. **Usunięcie nieklasyfikowalnych rekordów APR-DRG (40 obserwacji):** Ze zbioru usunięto dokładnie 40 wierszy (0,017% wszystkich obserwacji), w których brakowało oceny ryzyka zgonu (`apr_risk_of_mortality`), stopień ciężkości choroby wynosił `0` (`apr_severity_of_illness_code == 0`) lub charakter leczenia opisano jako `"Not Applicable"`.
 
-## Cenzurowanie czasu pobytu i konwersja typów danych
+## Edycja czasu pobytu, zmiana typów i nowa zmienna
 
-- **Ograniczenie górne zmiennej `length_of_stay`:** W rejestrze SPARCS hospitalizacje trwające 120 dni lub dłużej nie mają podanej dokładnej liczby dni i są zapisywane jako tekst `"120 +"`. Podczas zamiany na format liczbowy (`parse_number`) przypisano im wartość graniczną `120` dni. Z tego powodu oraz ze względu na wyraźną asymetrię rozkładu czasu pobytu, w dalszej części raportu do opisu danych stosujemy przede wszystkim medianę oraz rozstęp międzykwartylowy (IQR).
-- **Zmienne finansowe i kategoryczne:** Zmienne `total_costs` oraz `total_charges` zamieniono z formatu tekstowego na liczby i sprawdzono poprawność ich wartości. Zmienne kategoryczne przekształcono w bloku startowym raportu na zmienne czynnikowe (`factor`) oraz uporządkowane (`ordered factor`) z zachowaniem właściwej kolejności poziomów (dla zmiennych `age_group`, `severity` oraz `apr_risk_of_mortality`).
+- **Ograniczenie górne zmiennej `length_of_stay`:** Hospitalizacje trwające 120 dni lub dłużej nie mają podanej dokładnej liczby dni i są zapisywane jako tekst `"120 +"`. Podczas zamiany na format liczbowy przypisujemy im wartość `120` dni. Z tego powodu oraz ze względu na wyraźną asymetrię rozkładu czasu pobytu, w dalszej części raportu do opisu danych stosujemy przede wszystkim medianę oraz rozstęp międzykwartylowy (IQR). 
 
-## Podsumowanie przepływu danych
+TO WAZNE ALE POTEM DO USUNIECIA 
 
-Oczyszczony zbiór zapisano do pliku `dane_hudson_valley.csv` — nie zawiera on żadnych braków danych (`NA`) i liczy **237 506** kompletnych obserwacji opisanych **19** zmiennymi.
+
+- **Zmienne finansowe i utworzenie zmiennej pochodnej:** Zmienne `total_costs` oraz `total_charges` zamieniono z formatu tekstowego na liczby i sprawdzono poprawność ich wartości. Następnie utworzono nową zmienną `charge_cost_diff = total_charges - total_costs`, pozwalającą analizować różnicę między kwotą fakturowaną przez szpital a rzeczywistym kosztem leczenia.
+- **Konwersja zmiennych kategorycznych:** Zmienne kategoryczne przekształcono na zmienne czynnikowe (`factor`) oraz uporządkowane (`ordered factor`) z zachowaniem kolejności poziomów (dla zmiennych `age_group`, `severity` oraz `apr_risk_of_mortality`).
+
+## Podsumowanie zmian w danych
 
 ```{r}
 #| label: tbl-przeplyw-danych
@@ -149,12 +156,556 @@ przeplyw <- tibble(
     "1. Surowy zbiór stanowy SPARCS (Nowy Jork, 2023)",
     "2. Zawężenie obszaru do regionu Hudson Valley",
     "3. Redukcja zbędnych i zduplikowanych kolumn",
-    "4. Odfiltrowanie 40 nieklasyfikowalnych rekordów APR-DRG"
+    "4. Odfiltrowanie 40 nieklasyfikowalnych rekordów APR-DRG",
+    "5. Utworzenie zmiennej pochodnej charge_cost_diff"
   ),
-  `Liczba obserwacji` = c("> 2 100 000", "237 546", "237 546", format(nrow(dane), big.mark = " ")),
-  `Liczba zmiennych` = c(33, 33, 19, ncol(dane)),
-  `Liczba braków (NA)` = c("—", "—", "Występowały (procedury, APR-DRG)", as.character(sum(is.na(dane))))
+  `Liczba obserwacji` = c("> 2 100 000", "237 546", "237 546", "237 506", format(nrow(dane), big.mark = " ")),
+  `Liczba zmiennych` = c(33, 33, 19, 19, 20)
 )
 
-kable(przeplyw, align = c("l", "r", "r", "r"))
+kable(przeplyw, align = c("l", "r", "r"))
 ```
+
+# Analiza danych
+
+## Rozkład ogólny głównych zmiennych ciągłych
+
+Przed przystąpieniem do szczegółowej analizy, badamy ogólny rozkład czterech kluczowych zmiennych ciągłych w całym zbiorze danych regionu Hudson Valley: rzeczywistego kosztu leczenia, kwoty zafakturowanej przez szpital, marży oraz czasu trwania hospitalizacji.
+
+```{r}
+#| label: fig-hist-costs
+#| fig-cap: "Rozkład rzeczywistego kosztu hospitalizacji – oś X w skali logarytmicznej"
+#| fig-height: 3.5
+
+med_costs <- median(dane$total_costs)
+mean_costs <- mean(dane$total_costs)
+linie_costs <- tibble(
+  Miara = factor(
+    c("Mediana (13 167 USD)", "Średnia (22 777 USD)"),
+    levels = c("Mediana (13 167 USD)", "Średnia (22 777 USD)")
+  ),
+  Wartosc = c(med_costs, mean_costs)
+)
+
+ggplot(dane, aes(x = total_costs)) +
+  geom_histogram(bins = 50, fill = "#2b5c8f", color = "white", alpha = 0.85) +
+  geom_vline(
+    data = linie_costs,
+    aes(xintercept = Wartosc, color = Miara, linetype = Miara),
+    linewidth = 0.9,
+    key_glyph = "path"
+  ) +
+  scale_color_manual(values = c("Mediana (13 167 USD)" = "#d95f02", "Średnia (22 777 USD)" = "#e7298a")) +
+  scale_linetype_manual(values = c("Mediana (13 167 USD)" = "dashed", "Średnia (22 777 USD)" = "dotted")) +
+  scale_x_log10(
+    breaks = c(100, 1000, 10000, 100000, 1000000),
+    labels = scales::label_number(big.mark = " ")
+  ) +
+  scale_y_continuous(labels = scales::label_number(big.mark = " ")) +
+  labs(
+    title = "Rzeczywisty koszt leczenia",
+    x = "Rzeczywisty koszt leczenia w USD (skala logarytmiczna)",
+    y = "Liczba hospitalizacji",
+    color = NULL,
+    linetype = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 11, face = "bold"),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.key.width = unit(1.2, "cm"),
+    legend.text = element_text(size = 8.5),
+    legend.margin = margin(0, 0, 0, 0)
+  )
+```
+
+```{r}
+#| label: fig-hist-charges
+#| fig-cap: "Rozkład kwoty zafakturowanej przez szpital – oś X w skali logarytmicznej"
+#| fig-height: 3.5
+
+med_charges <- median(dane$total_charges)
+mean_charges <- mean(dane$total_charges)
+linie_charges <- tibble(
+  Miara = factor(
+    c("Mediana (49 468 USD)", "Średnia (88 340 USD)"),
+    levels = c("Mediana (49 468 USD)", "Średnia (88 340 USD)")
+  ),
+  Wartosc = c(med_charges, mean_charges)
+)
+
+ggplot(dane, aes(x = total_charges)) +
+  geom_histogram(bins = 50, fill = "#1b7837", color = "white", alpha = 0.85) +
+  geom_vline(
+    data = linie_charges,
+    aes(xintercept = Wartosc, color = Miara, linetype = Miara),
+    linewidth = 0.9,
+    key_glyph = "path"
+  ) +
+  scale_color_manual(values = c("Mediana (49 468 USD)" = "#d95f02", "Średnia (88 340 USD)" = "#e7298a")) +
+  scale_linetype_manual(values = c("Mediana (49 468 USD)" = "dashed", "Średnia (88 340 USD)" = "dotted")) +
+  scale_x_log10(
+    breaks = c(100, 1000, 10000, 100000, 1000000, 10000000),
+    labels = scales::label_number(big.mark = " ")
+  ) +
+  scale_y_continuous(labels = scales::label_number(big.mark = " ")) +
+  labs(
+    title = "Kwota zafakturowana przez szpital",
+    x = "Kwota zafakturowana w USD (skala logarytmiczna)",
+    y = "Liczba hospitalizacji",
+    color = NULL,
+    linetype = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 11, face = "bold"),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.key.width = unit(1.2, "cm"),
+    legend.text = element_text(size = 8.5),
+    legend.margin = margin(0, 0, 0, 0)
+  )
+```
+
+```{r}
+#| label: fig-hist-diff
+#| fig-cap: "Rozkład narzutu fakturowego szpitala – oś X w skali logarytmicznej (wartości dodatnie)"
+#| fig-height: 3.5
+
+dane_diff_pos <- dane %>% filter(charge_cost_diff > 0)
+med_diff <- median(dane$charge_cost_diff)
+mean_diff <- mean(dane$charge_cost_diff)
+linie_diff <- tibble(
+  Miara = factor(
+    c("Mediana (34 895 USD)", "Średnia (65 563 USD)"),
+    levels = c("Mediana (34 895 USD)", "Średnia (65 563 USD)")
+  ),
+  Wartosc = c(med_diff, mean_diff)
+)
+
+ggplot(dane_diff_pos, aes(x = charge_cost_diff)) +
+  geom_histogram(bins = 50, fill = "#7570b3", color = "white", alpha = 0.85) +
+  geom_vline(
+    data = linie_diff,
+    aes(xintercept = Wartosc, color = Miara, linetype = Miara),
+    linewidth = 0.9,
+    key_glyph = "path"
+  ) +
+  scale_color_manual(values = c("Mediana (34 895 USD)" = "#d95f02", "Średnia (65 563 USD)" = "#e7298a")) +
+  scale_linetype_manual(values = c("Mediana (34 895 USD)" = "dashed", "Średnia (65 563 USD)" = "dotted")) +
+  scale_x_log10(
+    breaks = c(100, 1000, 10000, 100000, 1000000, 10000000),
+    labels = scales::label_number(big.mark = " ")
+  ) +
+  scale_y_continuous(labels = scales::label_number(big.mark = " ")) +
+  labs(
+    title = "Narzut fakturowy szpitala (wartości > 0)",
+    x = "Narzut fakturowy w USD (skala logarytmiczna)",
+    y = "Liczba hospitalizacji",
+    color = NULL,
+    linetype = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 11, face = "bold"),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.key.width = unit(1.2, "cm"),
+    legend.text = element_text(size = 8.5),
+    legend.margin = margin(0, 0, 0, 0)
+  )
+```
+
+```{r}
+#| label: fig-hist-los
+#| fig-cap: "Rozkład czasu trwania hospitalizacji w skali liniowej"
+#| fig-height: 3.5
+
+med_los <- median(dane$length_of_stay)
+mean_los <- mean(dane$length_of_stay)
+linie_los <- tibble(
+  Miara = factor(
+    c("Mediana (3 dni)", "Średnia (6 dni)"),
+    levels = c("Mediana (3 dni)", "Średnia (6 dni)")
+  ),
+  Wartosc = c(med_los, mean_los)
+)
+
+ggplot(dane, aes(x = length_of_stay)) +
+  geom_histogram(binwidth = 2, fill = "#d95f02", color = "white", alpha = 0.85) +
+  geom_vline(
+    data = linie_los,
+    aes(xintercept = Wartosc, color = Miara, linetype = Miara),
+    linewidth = 0.9,
+    key_glyph = "path"
+  ) +
+  scale_color_manual(values = c("Mediana (3 dni)" = "#2b5c8f", "Średnia (6 dni)" = "#e7298a")) +
+  scale_linetype_manual(values = c("Mediana (3 dni)" = "dashed", "Średnia (6 dni)" = "dotted")) +
+  scale_x_continuous(breaks = seq(0, 120, by = 15)) +
+  scale_y_continuous(labels = scales::label_number(big.mark = " ")) +
+  labs(
+    title = "Czas trwania hospitalizacji",
+    x = "Czas pobytu (dni)",
+    y = "Liczba hospitalizacji",
+    color = NULL,
+    linetype = NULL
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 11, face = "bold"),
+    legend.position = "top",
+    legend.justification = "left",
+    legend.key.width = unit(1.2, "cm"),
+    legend.text = element_text(size = 8.5),
+    legend.margin = margin(0, 0, 0, 0)
+  )
+```
+
+### Wnioski z analizy rozkładów
+
+- **Ekstremalna prawostronna skośność zmiennych finansowych:** Zarówno rzeczywisty koszt leczenia, kwota zafakturowana, jak i marża szpitala charakteryzują się silną prawostronną asymetrią. Nawet po zastosowaniu transformacji logarytmicznej na osi X wykresy zachowują lekko prawostronnie skośny kształt, a średnia arytmetyczna jest w każdym przypadku niemal dwukrotnie wyższa od mediany. Oznacza to, że stosunkowo niewielka grupa bardzo kosztownych hospitalizacji (powyżej 99. percentyla, czyli 162 704 USD) silnie zawyża wartości przeciętne.
+- **Relacja kwoty fakturowanej do rzeczywistego kosztu:** Typowy rachunek wystawiany przez szpital (mediana 49 468 USD) jest ponad 3,7-krotnie wyższy niż rzeczywisty koszt leczenia poniesiony przez placówkę (mediana 13 167 USD). Warto zauważyć, że w zbiorze występują przypadki, w których narzut fakturowy przyjmuje wartości ujemne (minimum −49 378 USD), co oznacza, że kwota na rachunku była niższa niż szacowany koszt leczenia.
+- **Koncentracja krótkich pobytów szpitalnych:** Połowa wszystkich hospitalizacji w regionie Hudson Valley trwa nie dłużej niż 3 dni, a 75% pacjentów opuszcza szpital w ciągu 7 dni. Jedynie 1% najbardziej złożonych przypadków wymaga pobytu trwającego 38 dni lub dłużej.
+
+
+## W jakim stopniu stopień ciężkości choroby oraz charakter leczenia zmieniają rzeczywisty koszt hospitalizacji i długość pobytu pacjenta?
+
+W pierwszej kolejności przeanalizowano, w jaki sposób stopień ciężkości stanu pacjenta oraz charakter leczenia (zachowawczy *Medical* vs zabiegowy *Surgical*) kształtują rzeczywisty koszt hospitalizacji. Skrzyżowanie obu zmiennych pozwala wyodrębnić osiem rozłącznych podgrup klinicznych.
+
+```{r}
+#| label: tbl-koszty-ciezkosc
+#| tbl-cap: "Rzeczywisty koszt hospitalizacji w podziale na stopień ciężkości choroby i charakter leczenia"
+
+tabela_koszty_q1 <- dane %>%
+  group_by(severity, apr_medical_surgical_description) %>%
+  summarise(
+    n = n(),
+    Mediana = median(total_costs),
+    IQR = IQR(total_costs),
+    Srednia = mean(total_costs),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Udzial = round(n / sum(n) * 100, 1),
+    n_fmt = format(n, big.mark = "\u00A0", trim = TRUE),
+    Udzial_fmt = paste0(format(Udzial, nsmall = 1, decimal.mark = ","), "%"),
+    Mediana_fmt = format(round(Mediana, 0), big.mark = "\u00A0", trim = TRUE),
+    IQR_fmt = format(round(IQR, 0), big.mark = "\u00A0", trim = TRUE),
+    Srednia_fmt = format(round(Srednia, 0), big.mark = "\u00A0", trim = TRUE)
+  )
+
+tabela_koszty_q1 %>%
+  select(
+    `Stopień ciężkości` = severity,
+    `Charakter leczenia` = apr_medical_surgical_description,
+    `Liczba (n)` = n_fmt,
+    `Udział` = Udzial_fmt,
+    `Mediana (USD)` = Mediana_fmt,
+    `IQR (USD)` = IQR_fmt,
+    `Średnia (USD)` = Srednia_fmt
+  ) %>%
+  kable(align = c("l", "l", "r", "r", "r", "r", "r"))
+```
+
+Zestawienie tabelaryczne uzupełniono wykresem pudełkowym prezentującym pełny rozkład kosztów w poszczególnych podgrupach. Ze względu na silną prawostronną skośność rzeczywistych kosztów leczenia, na osi pionowej zastosowano skalę logarytmiczną.
+
+```{r}
+#| label: fig-boxplot-koszty-q1
+#| fig-cap: "Rozkład rzeczywistego kosztu leczenia według stopnia ciężkości stanu i charakteru leczenia – oś Y w skali logarytmicznej"
+#| fig-height: 4.2
+
+ggplot(dane, aes(x = severity, y = total_costs, fill = apr_medical_surgical_description)) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8),
+    width = 0.68,
+    outlier.alpha = 0.12,
+    outlier.size = 0.8
+  ) +
+  scale_y_log10(
+    breaks = c(1000, 5000, 10000, 25000, 50000, 100000, 500000, 2000000),
+    labels = scales::label_number(big.mark = " ")
+  ) +
+  scale_fill_manual(
+    values = c("Medical" = "#2b5c8f", "Surgical" = "#d95f02"),
+    labels = c("Medical" = "Zachowawczy (Medical)", "Surgical" = "Zabiegowy (Surgical)")
+  ) +
+  labs(
+    title = "Koszt leczenia według ciężkości stanu i trybu leczenia",
+    subtitle = "Oś Y w skali logarytmicznej | 8 podgrup klinicznych",
+    x = "Stopień ciężkości choroby (APR-DRG)",
+    y = "Rzeczywisty koszt leczenia w USD (skala logarytmiczna)",
+    fill = "Charakter leczenia"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "top",
+    plot.title = element_text(size = 11, face = "bold"),
+    plot.subtitle = element_text(size = 9)
+  )
+```
+
+```{r}
+#| label: obliczenia-koszty-q1
+#| include: false
+
+med_min_med <- tabela_koszty_q1 %>% filter(severity == "Minor (1)", apr_medical_surgical_description == "Medical") %>% pull(Mediana)
+med_ext_med <- tabela_koszty_q1 %>% filter(severity == "Extreme (4)", apr_medical_surgical_description == "Medical") %>% pull(Mediana)
+med_min_sur <- tabela_koszty_q1 %>% filter(severity == "Minor (1)", apr_medical_surgical_description == "Surgical") %>% pull(Mediana)
+med_ext_sur <- tabela_koszty_q1 %>% filter(severity == "Extreme (4)", apr_medical_surgical_description == "Surgical") %>% pull(Mediana)
+
+kw_koszty <- kruskal.test(total_costs ~ interaction(severity, apr_medical_surgical_description), data = dane)
+```
+
+### Wnioski dotyczące kosztów hospitalizacji
+
+- **Silny, monotoniczny wzrost kosztów wraz ze stopniem ciężkości choroby:** W obu trybach leczenia rzeczywisty koszt hospitalizacji rośnie wyraźnie z każdym kolejnym stopniem skali APR-DRG. W grupie zachowawczej (*Medical*) mediana kosztu wzrasta z `r format(round(med_min_med, 0), big.mark = " ")` USD dla stanu *Minor (1)* do `r format(round(med_ext_med, 0), big.mark = " ")` USD dla stanu *Extreme (4)* (wzrost `r round(med_ext_med / med_min_med, 1)`-krotny). W grupie zabiegowej (*Surgical*) wzrost jest jeszcze bardziej stromy — od `r format(round(med_min_sur, 0), big.mark = " ")` USD do `r format(round(med_ext_sur, 0), big.mark = " ")` USD (wzrost `r round(med_ext_sur / med_min_sur, 1)`-krotny).
+- **Wyraźna premia kosztowa leczenia zabiegowego na każdym poziomie ciężkości:** Wykonanie zabiegu operacyjnego istotnie podnosi koszt pobytu niezależnie od stanu ogólnego pacjenta. Nawet przy najniższym stopniu ciężkości (*Minor (1)*) leczenie zabiegowe jest ponad dwukrotnie droższe od zachowawczego, a wraz ze wzrostem złożoności klinicznej rozpiętość ta jeszcze się powiększa — czego wyrazem jest bardzo wysoki rozstęp międzykwartylowy (IQR) oraz liczne wartości odstające w grupie *Extreme (4) Surgical*.
+- **Zmiana struktury leczenia w najcięższych przypadkach:** Jak pokazuje tabela, podczas gdy w łagodnych stanach (*Minor* i *Moderate*) wyraźnie dominuje leczenie zachowawcze, w najcięższej kategorii *Extreme (4)* udział hospitalizacji zabiegowych istotnie rośnie, co dodatkowo kumuluje obciążenie finansowe szpitali. Istotność statystyczną różnic pomiędzy wszystkimi ośmioma podgrupami potwierdza nieparametryczny test Kruskala-Wallisa ($p < 0{,}001$).
+
+W analogiczny sposób zbadano wpływ stopnia ciężkości choroby oraz charakteru leczenia na długość pobytu pacjenta w szpitalu. W tabeli zestawiono zarówno kwartyle i rozstęp międzykwartylowy (jako miary odporne na cenzurowanie przy 120 dniach), jak i średni czas hospitalizacji w każdej z ośmiu podgrup.
+
+```{r}
+#| label: tbl-los-ciezkosc
+#| tbl-cap: "Czas trwania hospitalizacji (w dniach) w podziale na stopień ciężkości choroby i charakter leczenia"
+
+tabela_los_q1 <- dane %>%
+  group_by(severity, apr_medical_surgical_description) %>%
+  summarise(
+    n = n(),
+    Q1 = quantile(length_of_stay, 0.25),
+    Mediana = median(length_of_stay),
+    Q3 = quantile(length_of_stay, 0.75),
+    IQR = IQR(length_of_stay),
+    Srednia = mean(length_of_stay),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    n_fmt = format(n, big.mark = "\u00A0", trim = TRUE),
+    Q1_fmt = format(round(Q1, 1), decimal.mark = ","),
+    Mediana_fmt = format(round(Mediana, 1), decimal.mark = ","),
+    Q3_fmt = format(round(Q3, 1), decimal.mark = ","),
+    IQR_fmt = format(round(IQR, 1), decimal.mark = ","),
+    Srednia_fmt = format(round(Srednia, 1), decimal.mark = ",")
+  )
+
+tabela_los_q1 %>%
+  select(
+    `Stopień ciężkości` = severity,
+    `Charakter leczenia` = apr_medical_surgical_description,
+    `Liczba (n)` = n_fmt,
+    `Q1 (dni)` = Q1_fmt,
+    `Mediana (dni)` = Mediana_fmt,
+    `Q3 (dni)` = Q3_fmt,
+    `IQR (dni)` = IQR_fmt,
+    `Średnia (dni)` = Srednia_fmt
+  ) %>%
+  kable(align = c("l", "l", "r", "r", "r", "r", "r", "r"))
+```
+
+Rozkład długości pobytu w poszczególnych podgrupach zilustrowano na wykresie pudełkowym. Aby zachować pełną czytelność pudełek i median dla wszystkich stopni ciężkości, oś pionową ograniczono wizualnie do zakresu 0–35 dni (bez usuwania dłuższych hospitalizacji z obliczeń statystycznych).
+
+```{r}
+#| label: fig-boxplot-los-q1
+#| fig-cap: "Rozkład czasu trwania hospitalizacji według stopnia ciężkości stanu i charakteru leczenia (zakres osi Y: 0–35 dni)"
+#| fig-height: 4.2
+
+ggplot(dane, aes(x = severity, y = length_of_stay, fill = apr_medical_surgical_description)) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8),
+    width = 0.68,
+    outlier.alpha = 0.08,
+    outlier.size = 0.7
+  ) +
+  coord_cartesian(ylim = c(0, 35)) +
+  scale_y_continuous(breaks = seq(0, 35, by = 5)) +
+  scale_fill_manual(
+    values = c("Medical" = "#2b5c8f", "Surgical" = "#d95f02"),
+    labels = c("Medical" = "Zachowawczy (Medical)", "Surgical" = "Zabiegowy (Surgical)")
+  ) +
+  labs(
+    title = "Czas pobytu według ciężkości stanu i trybu leczenia",
+    subtitle = "Widok przycięty do 35 dni | Obliczenia dla pełnego zbioru",
+    x = "Stopień ciężkości choroby (APR-DRG)",
+    y = "Czas pobytu (dni)",
+    fill = "Charakter leczenia"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "top",
+    plot.title = element_text(size = 11, face = "bold"),
+    plot.subtitle = element_text(size = 9)
+  )
+```
+
+```{r}
+#| label: obliczenia-los-q1
+#| include: false
+
+los_min_med <- tabela_los_q1 %>% filter(severity == "Minor (1)", apr_medical_surgical_description == "Medical") %>% pull(Mediana)
+los_ext_med <- tabela_los_q1 %>% filter(severity == "Extreme (4)", apr_medical_surgical_description == "Medical") %>% pull(Mediana)
+los_min_sur <- tabela_los_q1 %>% filter(severity == "Minor (1)", apr_medical_surgical_description == "Surgical") %>% pull(Mediana)
+los_ext_sur <- tabela_los_q1 %>% filter(severity == "Extreme (4)", apr_medical_surgical_description == "Surgical") %>% pull(Mediana)
+
+kw_los <- kruskal.test(length_of_stay ~ interaction(severity, apr_medical_surgical_description), data = dane)
+```
+
+### Wnioski dotyczące czasu trwania hospitalizacji
+
+- **Stopień ciężkości stanu jako główny czynnik wydłużający pobyt:** W obu trybach leczenia czas hospitalizacji systematycznie rośnie wraz ze stopniem ciężkości choroby. W leczeniu zachowawczym (*Medical*) mediana pobytu zwiększa się z `r format(round(los_min_med, 1), decimal.mark = ",")` dni w grupie *Minor (1)* do `r format(round(los_ext_med, 1), decimal.mark = ",")` dni w grupie *Extreme (4)*. W grupie zabiegowej (*Surgical*) wzrost jest jeszcze wyraźniejszy — z `r format(round(los_min_sur, 1), decimal.mark = ",")` dni do `r format(round(los_ext_sur, 1), decimal.mark = ",")` dni.
+- **Odmienny wpływ zabiegu na koszt i czas pobytu w łagodnych stanach:** W przeciwieństwie do kosztów leczenia — gdzie tryb zabiegowy (*Surgical*) generował wyraźnie wyższe wydatki już od najniższego stopnia ciężkości — w przypadku czasu pobytu dla stanów *Minor (1)* oraz *Moderate (2)* mediany długości hospitalizacji dla leczenia zachowawczego i zabiegowego są zbliżone. Oznacza to, że przy mniej złożonych przypadkach sama procedura zabiegowa znacząco podnosi koszt hospitalizacji, niekoniecznie wydłużając czas spędzony na oddziale. Wyraźne wydłużenie pobytu pacjentów zabiegowych względem zachowawczych ujawnia się dopiero w ciężkich stanach klinicznych (*Major (3)* oraz *Extreme (4)*), czemu towarzyszy gwałtowny wzrost rozstępu międzykwartylowego (IQR).
+- **Potwierdzenie statystyczne:** Test Kruskala-Wallisa potwierdza istotne statystycznie zróżnicowanie czasu hospitalizacji pomiędzy analizowanymi podgrupami ($p < 0{,}001$).
+
+## O ile wyższe są koszty leczenia oraz czas hospitalizacji u pacjentów, u których wykonano zabieg lub procedurę medyczną, w porównaniu do pacjentów leczonych bez procedury?
+
+W ramach drugiego pytania badawczego oceniono, w jakim stopniu wykonanie dowolnej procedury medycznej lub zabiegowej rejestrowanej w klasyfikacji CCSR wpływa na rzeczywisty koszt hospitalizacji oraz długość pobytu pacjenta. W odróżnieniu od ogólnej klasyfikacji rozliczeniowej *Medical/Surgical* z poprzedniego podrozdziału, kategoria procedur CCSR obejmuje również badania diagnostyczne i zabiegi małoinwazyjne.
+
+```{r}
+#| label: tbl-procedury-q2
+#| tbl-cap: "Porównanie kosztów leczenia oraz czasu pobytu według wykonania procedury CCSR"
+
+dane_proc <- dane %>%
+  mutate(
+    czy_procedura = if_else(
+      ccsr_procedure_code != "None",
+      "Wykonana procedura",
+      "Brak procedury"
+    ),
+    czy_procedura = factor(czy_procedura, levels = c("Brak procedury", "Wykonana procedura"))
+  )
+
+tabela_q2 <- dane_proc %>%
+  group_by(czy_procedura) %>%
+  summarise(
+    n = n(),
+    Koszt_Med = median(total_costs),
+    Koszt_IQR = IQR(total_costs),
+    Koszt_Sr = mean(total_costs),
+    LOS_Med = median(length_of_stay),
+    LOS_IQR = IQR(length_of_stay),
+    LOS_Sr = mean(length_of_stay),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Udzial = round(n / sum(n) * 100, 1)
+  )
+
+tabela_q2 %>%
+  transmute(
+    `Status procedury (CCSR)` = czy_procedura,
+    `Liczba (n)` = format(n, big.mark = "\u00A0", trim = TRUE),
+    `Udział` = paste0(format(Udzial, nsmall = 1, decimal.mark = ","), "%"),
+    `Koszt: Med. (USD)` = format(round(Koszt_Med, 0), big.mark = "\u00A0", trim = TRUE),
+    `Koszt: IQR (USD)` = format(round(Koszt_IQR, 0), big.mark = "\u00A0", trim = TRUE),
+    `Koszt: Śr. (USD)` = format(round(Koszt_Sr, 0), big.mark = "\u00A0", trim = TRUE),
+    `Pobyt: Med. (dni)` = format(round(LOS_Med, 1), decimal.mark = ","),
+    `Pobyt: IQR (dni)` = format(round(LOS_IQR, 1), decimal.mark = ","),
+    `Pobyt: Śr. (dni)` = format(round(LOS_Sr, 1), decimal.mark = ",")
+  ) %>%
+  kable(align = c("l", rep("r", 8)))
+```
+
+Różnice w poziomie kosztów oraz długości hospitalizacji pomiędzy obiema grupami zobrazowano na dwóch wykresach kolumnowych zestawiających jednocześnie medianę oraz średnią arytmetyczną.
+
+```{r}
+#| label: fig-col-koszty-q2
+#| fig-cap: "Porównanie mediany i średniego rzeczywistego kosztu leczenia w zależności od wykonania procedury CCSR"
+#| fig-height: 3.8
+
+wykres_koszty_q2 <- tabela_q2 %>%
+  select(czy_procedura, Mediana = Koszt_Med, `Średnia` = Koszt_Sr) %>%
+  pivot_longer(cols = c(Mediana, `Średnia`), names_to = "Miara", values_to = "Wartosc") %>%
+  mutate(Miara = factor(Miara, levels = c("Mediana", "Średnia")))
+
+ggplot(wykres_koszty_q2, aes(x = czy_procedura, y = Wartosc, fill = Miara)) +
+  geom_col(position = position_dodge(width = 0.65), width = 0.55) +
+  geom_text(
+    aes(label = paste0(format(round(Wartosc, 0), big.mark = " ", trim = TRUE), " USD")),
+    position = position_dodge(width = 0.65),
+    vjust = -0.45,
+    size = 3.5,
+    fontface = "bold"
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(wykres_koszty_q2$Wartosc) * 1.16),
+    labels = scales::label_number(big.mark = " ")
+  ) +
+  scale_fill_manual(values = c("Mediana" = "#2b5c8f", "Średnia" = "#d95f02")) +
+  labs(
+    title = "Koszt leczenia a wykonanie procedury medycznej",
+    subtitle = "Mediana oraz średnia arytmetyczna (USD)",
+    x = NULL,
+    y = "Koszt leczenia (USD)",
+    fill = "Miara statystyczna"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "top",
+    plot.title = element_text(size = 11, face = "bold"),
+    plot.subtitle = element_text(size = 9)
+  )
+```
+
+```{r}
+#| label: fig-col-los-q2
+#| fig-cap: "Porównanie mediany i średniego czasu trwania hospitalizacji w zależności od wykonania procedury CCSR"
+#| fig-height: 3.8
+
+wykres_los_q2 <- tabela_q2 %>%
+  select(czy_procedura, Mediana = LOS_Med, `Średnia` = LOS_Sr) %>%
+  pivot_longer(cols = c(Mediana, `Średnia`), names_to = "Miara", values_to = "Wartosc") %>%
+  mutate(Miara = factor(Miara, levels = c("Mediana", "Średnia")))
+
+ggplot(wykres_los_q2, aes(x = czy_procedura, y = Wartosc, fill = Miara)) +
+  geom_col(position = position_dodge(width = 0.65), width = 0.55) +
+  geom_text(
+    aes(label = paste0(format(round(Wartosc, 1), decimal.mark = ","), " dni")),
+    position = position_dodge(width = 0.65),
+    vjust = -0.45,
+    size = 3.5,
+    fontface = "bold"
+  ) +
+  scale_y_continuous(
+    limits = c(0, max(wykres_los_q2$Wartosc) * 1.16),
+    labels = scales::label_number(decimal.mark = ",")
+  ) +
+  scale_fill_manual(values = c("Mediana" = "#1b7837", "Średnia" = "#7570b3")) +
+  labs(
+    title = "Czas hospitalizacji a wykonanie procedury medycznej",
+    subtitle = "Mediana oraz średnia arytmetyczna (dni)",
+    x = NULL,
+    y = "Czas pobytu (dni)",
+    fill = "Miara statystyczna"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "top",
+    plot.title = element_text(size = 11, face = "bold"),
+    plot.subtitle = element_text(size = 9)
+  )
+```
+
+```{r}
+#| label: obliczenia-q2
+#| include: false
+
+k_bez_med <- tabela_q2 %>% filter(czy_procedura == "Brak procedury") %>% pull(Koszt_Med)
+k_z_med <- tabela_q2 %>% filter(czy_procedura == "Wykonana procedura") %>% pull(Koszt_Med)
+k_bez_sr <- tabela_q2 %>% filter(czy_procedura == "Brak procedury") %>% pull(Koszt_Sr)
+k_z_sr <- tabela_q2 %>% filter(czy_procedura == "Wykonana procedura") %>% pull(Koszt_Sr)
+
+l_bez_med <- tabela_q2 %>% filter(czy_procedura == "Brak procedury") %>% pull(LOS_Med)
+l_z_med <- tabela_q2 %>% filter(czy_procedura == "Wykonana procedura") %>% pull(LOS_Med)
+l_bez_sr <- tabela_q2 %>% filter(czy_procedura == "Brak procedury") %>% pull(LOS_Sr)
+l_z_sr <- tabela_q2 %>% filter(czy_procedura == "Wykonana procedura") %>% pull(LOS_Sr)
+
+mw_koszty_q2 <- wilcox.test(total_costs ~ czy_procedura, data = dane_proc)
+mw_los_q2 <- wilcox.test(length_of_stay ~ czy_procedura, data = dane_proc)
+```
+
+### Wnioski z analizy procedur zabiegowych
+
+- **Powszechność procedur CCSR w regionie:** W przeciwieństwie do wąsko rozumianych pobytów czysto chirurgicznych (*Surgical*), przynajmniej jedną procedurę medyczną w klasyfikacji CCSR wykonano u `r paste0(format(tabela_q2 %>% filter(czy_procedura == "Wykonana procedura") %>% pull(Udzial), nsmall = 1, decimal.mark = ","), "%")` wszystkich hospitalizowanych pacjentów.
+- **Wyraźny wzrost kosztów leczenia:** Hospitalizacje połączone z wykonaniem procedury generują istotnie wyższe wydatki. Mediana rzeczywistego kosztu leczenia jest w tej grupie wyższa o `r format(round(k_z_med - k_bez_med, 0), big.mark = " ")` USD (czyli o `r round((k_z_med / k_bez_med - 1) * 100, 1)`%; wzrost z `r format(round(k_bez_med, 0), big.mark = " ")` USD do `r format(round(k_z_med, 0), big.mark = " ")` USD). Jeszcze większa dysproporcja widoczna jest w przypadku średniej arytmetycznej, która rośnie z `r format(round(k_bez_sr, 0), big.mark = " ")` USD do `r format(round(k_z_sr, 0), big.mark = " ")` USD (wzrost o `r round((k_z_sr / k_bez_sr - 1) * 100, 1)`%), co wynika z obecności bardzo kosztownych interwencji zabiegowych w prawym ogonie rozkładu.
+- **Mniejszy wpływ na typowy czas pobytu:** Wykonanie procedury w znacznie mniejszym stopniu przekłada się na samą długość hospitalizacji niż na jej koszt. Różnica w medianie czasu pobytu wynosi zaledwie `r format(round(l_z_med - l_bez_med, 1), decimal.mark = ",")` dnia (wzrost z `r format(round(l_bez_med, 1), decimal.mark = ",")` do `r format(round(l_z_med, 1), decimal.mark = ",")` dnia), podczas gdy średni czas pobytu wydłuża się o `r format(round(l_z_sr - l_bez_sr, 1), decimal.mark = ",")` dnia (z `r format(round(l_bez_sr, 1), decimal.mark = ",")` do `r format(round(l_z_sr, 1), decimal.mark = ",")` dnia). Potwierdza to wniosek z poprzedniego podrozdziału, że część procedur medycznych wykonywana jest w ramach stosunkowo krótkich hospitalizacji, mimo wysokiego kosztu jednostkowego samej procedury.
+- **Istotność statystyczna:** Dwustronny test Manna-Whitneya potwierdza, że zarówno różnice w kosztach leczenia, jak i w czasie trwania hospitalizacji pomiędzy obiema grupami są wysoce istotne statystycznie ($p < 0{,}001$).
