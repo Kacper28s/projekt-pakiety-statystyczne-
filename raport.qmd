@@ -53,39 +53,38 @@ Analizowane dane pochodzą z publicznego rejestru wypisów szpitalnych stanu Now
 
 Baza stanowa zawiera ponad 2,1 miliona obserwacji opisanych pierwotnie 33 zmiennymi. Na potrzeby niniejszego opracowania zakres badania zawężono do obszaru obsługi szpitalnej (**Hudson Valley**), który obejmuje **237 546** pierwotnych obserwacji pochodzących z **31 placówek szpitalnych** funkcjonujących na terenie **7 hrabstw**. Region ten wybrano ze względu na zróżnicowanie liczby obserwacji pomiędzy poszczególnymi hrabstwami — znajdziemy tu jedno bardzo duże hrabstwo o dominującej liczbie wypisów, trzy hrabstwa o średniej liczbie rekordów oraz trzy wyraźnie mniejsze:
 
-* **hrabstwo o bardzo dużej liczbie obserwacji:** *Westchester* (121 205),
-* **hrabstwa o średniej liczbie obserwacji:** *Dutchess* (36 387), *Orange* (36 113) oraz *Rockland* (30 655),
-* **hrabstwa o małej liczbie obserwacji:** *Ulster* (6 247), *Sullivan* (3 649) oraz *Putnam* (3 290).
+- **hrabstwo o bardzo dużej liczbie obserwacji:** *Westchester* (121 205),
+- **hrabstwa o średniej liczbie obserwacji:** *Dutchess* (36 387), *Orange* (36 113) oraz *Rockland* (30 655),
+- **hrabstwa o małej liczbie obserwacji:** *Ulster* (6 247), *Sullivan* (3 649) oraz *Putnam* (3 290).
 
-## Charakterystyka badanych zmiennych
+## Opis zmiennych
 
-Po wstępnej selekcji w analizowanym zbiorze pozostawiono 19 zmiennych opisujących przebieg, kontekst demograficzny oraz wymiar finansowy każdej hospitalizacji. Ze względu na dobór odpowiednich metod statystycznych podzielono je na trzy grupy:
+Analizowany zbiór obejmuje 19 zmiennych opisujących przebieg leczenia, kontekst demograficzny oraz wymiar finansowy każdej hospitalizacji. Ze względu na dobór odpowiednich metod statystycznych zmienne podzielono na trzy grupy:
 
 ### Zmienne ciągłe
-* **`length_of_stay`** – czas trwania hospitalizacji wyrażony w dniach (przyjmuje wartości całkowite od 1 do 120, gdzie 120 oznacza pobyty trwające 120 dni lub dłużej).
-* **`total_costs`** – szacunkowy rzeczywisty koszt leczenia poniesiony przez szpital (w USD).
-* **`total_charges`** – całkowita kwota zafakturowana przez szpital za wykonane świadczenia medyczne przed uwzględnieniem ulg i rozliczeń z ubezpieczycielem (w USD).
+- **`length_of_stay`** – czas trwania hospitalizacji wyrażony w dniach (przyjmuje wartości całkowite od 1 do 120, gdzie 120 oznacza pobyty trwające 120 dni lub dłużej).
+- **`total_costs`** – szacunkowy rzeczywisty koszt leczenia poniesiony przez szpital (w USD).
+- **`total_charges`** – całkowita kwota zafakturowana przez szpital za wykonane świadczenia medyczne przed uwzględnieniem ulg i rozliczeń z ubezpieczycielem (w USD).
 
 ### Zmienne kategoryczne porządkowe
-* **`age_group`** – przedział wiekowy pacjenta w chwili przyjęcia do szpitala, uporządkowany rosnąco w pięciu kategoriach (`0 - 17`, `18 - 29`, `30 - 49`, `50 - 69`, `70 - Older`).
-* **`apr_severity_of_illness_code`** – czterostopniowa skala stopnia ciężkości stanu pacjenta według klasyfikacji APR-DRG (1 – *Minor*, 2 – *Moderate*, 3 – *Major*, 4 – *Extreme*).
-* **`apr_risk_of_mortality`** – czterostopniowa skala szacowanego ryzyka zgonu podczas hospitalizacji według klasyfikacji APR-DRG (*Minor*, *Moderate*, *Major*, *Extreme*).
+- **`age_group`** – przedział wiekowy pacjenta w chwili przyjęcia do szpitala, uporządkowany rosnąco w pięciu kategoriach (`0 to 17`, `18 to 29`, `30 to 49`, `50 to 69`, `70 or Older`).
+- **`apr_severity_of_illness_code`** – czterostopniowa skala stopnia ciężkości stanu pacjenta według klasyfikacji APR-DRG (1 – *Minor*, 2 – *Moderate*, 3 – *Major*, 4 – *Extreme*).
+- **`apr_risk_of_mortality`** – czterostopniowa skala szacowanego ryzyka zgonu podczas hospitalizacji według klasyfikacji APR-DRG (*Minor*, *Moderate*, *Major*, *Extreme*).
 
 ### Zmienne kategoryczne nominalne
-* **`hospital_county`** – nazwa hrabstwa w regionie Hudson Valley, na terenie którego znajduje się szpital (7 kategorii).
-* **`permanent_facility_id`** – identyfikator placówki szpitalnej (31 szpitali).
-* **`gender`** – płeć pacjenta (`F` – kobieta, `M` – mężczyzna, `Unknown` – nieokreślona).
-* **`race`** – deklarowana rasa pacjenta.
-* **`ethnicity`** – pochodzenie etniczne pacjenta (`Not Span/Hispanic`, `Spanish/Hispanic`, `Multi-ethnic`, `Unknown`).
-* **`type_of_admission`** – tryb przyjęcia pacjenta do szpitala (np. *Emergency*, *Elective*, *Urgent*, *Newborn*, *Trauma*, *Unknown*).
-* **`emergency_department_indicator`** – wskaźnik informujący, czy hospitalizacja była poprzedzona pobytem na szpitalnym oddziale ratunkowym (`Y` / `N`).
-* **`patient_disposition`** – status wypisu pacjenta określający dalsze losy po zakończeniu hospitalizacji (np. wypis do domu, przeniesienie do innej placówki opiekuńczej, zgon).
-* **`ccsr_diagnosis_code`** – kod głównej kategorii diagnostycznej według klasyfikacji CCSR (*Clinical Classifications Software Refined*).
-* **`ccsr_procedure_code`** – kod głównej procedury medycznej wykonanej podczas pobytu według klasyfikacji CCSR (wartość `None` oznacza brak procedury zabiegowej).
-* **`apr_mdc_code`** – kod głównej kategorii diagnostycznej (*Major Diagnostic Category*) przypisującej schorzenie do określonego układu narządowego.
-* **`apr_medical_surgical_description`** – klasyfikacja charakteru leczenia w podziale na pobyt zachowawczy (*Medical*) oraz zabiegowy (*Surgical*).
-* **`payment_typology_1`** – główne źródło finansowania hospitalizacji (np. *Medicare*, *Medicaid*, *Private Health Insurance*, *Blue Cross/Blue Shield*, *Self-Pay*).
-
+- **`hospital_county`** – nazwa hrabstwa w regionie Hudson Valley, na terenie którego znajduje się szpital (7 kategorii).
+- **`permanent_facility_id`** – identyfikator placówki szpitalnej (31 szpitali).
+- **`gender`** – płeć pacjenta (`F` – kobieta, `M` – mężczyzna, `Unknown` – nieokreślona).
+- **`race`** – deklarowana rasa pacjenta.
+- **`ethnicity`** – pochodzenie etniczne pacjenta (`Not Span/Hispanic`, `Spanish/Hispanic`, `Multi-ethnic`, `Unknown`).
+- **`type_of_admission`** – tryb przyjęcia pacjenta do szpitala (np. *Emergency*, *Elective*, *Urgent*, *Newborn*, *Trauma*, *Unknown*).
+- **`emergency_department_indicator`** – wskaźnik informujący, czy hospitalizacja była poprzedzona pobytem na szpitalnym oddziale ratunkowym (`Y` / `N`).
+- **`patient_disposition`** – status wypisu pacjenta określający dalsze losy po zakończeniu hospitalizacji (np. wypis do domu, przeniesienie do innej placówki opiekuńczej, zgon).
+- **`ccsr_diagnosis_code`** – kod głównej kategorii diagnostycznej według klasyfikacji CCSR (*Clinical Classifications Software Refined*).
+- **`ccsr_procedure_code`** – kod głównej procedury medycznej wykonanej podczas pobytu według klasyfikacji CCSR (wartość `None` oznacza brak procedury zabiegowej).
+- **`apr_mdc_code`** – kod głównej kategorii diagnostycznej (*Major Diagnostic Category*) przypisującej schorzenie do określonego układu narządowego.
+- **`apr_medical_surgical_description`** – klasyfikacja charakteru leczenia w podziale na pobyt zachowawczy (*Medical*) oraz zabiegowy (*Surgical*).
+- **`payment_typology_1`** – główne źródło finansowania hospitalizacji (np. *Medicare*, *Medicaid*, *Private Health Insurance*, *Blue Cross/Blue Shield*, *Self-Pay*).
 
 ## Cel analizy i pytania badawcze
 
@@ -100,3 +99,62 @@ W trakcie analizy poszukujemy odpowiedzi na następujące pytania badawcze:
 5. **Zróżnicowanie hospitalizacji ze względu na płeć i wiek:** Czy pomiędzy kobietami a mężczyznami (`gender`) występują istotne różnice w strukturze głównych kategorii diagnostycznych oraz w kosztach hospitalizacji przy uwzględnieniu grup wiekowych?
 6. **Zależność między czasem pobytu a kosztem leczenia:** Jak silna jest zależność pomiędzy długością hospitalizacji (`length_of_stay`) a jej kosztem całkowitym (`total_costs`) oraz czy koszt pojedynczego dnia pobytu maleje wraz z wydłużaniem się hospitalizacji?
 7. **Zróżnicowanie terytorialne w obrębie regionu Hudson Valley:** Czy pacjenci o tym samym stopniu ciężkości choroby generują zbliżone koszty leczenia w dużym hrabstwie metropolitalnym (*Westchester*) oraz w średnich i mniejszych hrabstwach regionu (`hospital_county`)?
+
+
+# Wczytanie i przygotowanie danych
+
+Surowy zbiór danych stanu Nowy Jork wymagał wstępnego przetworzenia, aby wyodrębnić badany region, usunąć nadmiarowe kolumny i ujednolicić typy zmiennych przed właściwą analizą. Wszystkie operacje wykonano w środowisku R przy użyciu pakietów z rodziny `tidyverse` oraz pakietu `janitor` (ujednolicenie nazw kolumn do konwencji *snake_case*).
+
+## Selekcja zmiennych
+
+Po zawężeniu zbioru do regionu **Hudson Valley** z wyjściowych 33 kolumn odrzucono 14 zmiennych. Można je podzielić na trzy grupy:
+
+### Zmienne stałe po zawężeniu danych
+- **`hospital_service_area`** – po odfiltrowaniu regionu wszystkie rekordy przyjmują tę samą wartość (*Hudson Valley*).
+- **`discharge_year`** – cały zbiór obejmuje wyłącznie wypisy z `2023` roku.
+
+### Zmienne zduplikowane (powielające informację zawartą w kodach)
+- **`operating_certificate_number`** oraz **`facility_name`** – odrzucono je, ponieważ w analizie korzystamy ze zmiennej `permanent_facility_id`, która daje dokładnie tę samą informację o placówce w formie jednoznacznego identyfikatora.
+- **`ccsr_diagnosis_description`**, **`ccsr_procedure_description`**, **`apr_mdc_description`** oraz **`apr_severity_of_illness_description`** – pełne opisy tekstowe odrzucono, ponieważ posługujemy się odpowiadającymi im zmiennymi kodowymi (`ccsr_diagnosis_code`, `ccsr_procedure_code`, `apr_mdc_code`, `apr_severity_of_illness_code`), które niosą tę samą informację w krótszej i wygodniejszej do analizy postaci.
+
+### Zmienne zbędne z perspektywy pytań badawczych lub o dużym udziale braków
+- **`zip_code_3_digits`** – trzycyfrowy kod pocztowy pacjenta nie jest wykorzystywany w żadnym z postawionych pytań badawczych.
+- **`apr_drg_code`** oraz **`apr_drg_description`** – szczegółowe kody rozliczeniowe odrzucono na rzecz bardziej ogólnych klasyfikacji medycznych (`apr_mdc_code` oraz `ccsr_diagnosis_code`).
+- **`birth_weight`** – masa urodzeniowa dotyczy wyłącznie hospitalizacji noworodków, przez co ponad 90% wierszy w tej kolumnie stanowią braki danych.
+- **`payment_typology_2`** oraz **`payment_typology_3`** – wskazują kolejnego ubezpieczyciela w przypadku współfinansowania pobytu; dla większości pacjentów nie występują (wysoki odsetek braków), a w analizie opieramy się na głównym płatniku (`payment_typology_1`).
+
+## Obsługa braków danych i czyszczenie obserwacji
+
+W kolejnym kroku sprawdzono kompletność i spójność wszystkich 237 546 rekordów w obrębie pozostawionych 19 zmiennych:
+
+1. **Rozróżnienie braku informacji od braku procedury (`ccsr_procedure_code`):** Wartości `NA` w kolumnie głównej procedury medycznej nie oznaczają błędu w danych, lecz pobyt zachowawczy bez wykonywania zabiegu. Z tego powodu braki w tej kolumnie oznaczono jako kategorię `"None"`.
+2. **Ujednolicenie nieokreślonych kategorii:** W zmiennych `gender` (wartość `"U"`) oraz `type_of_admission` (wartość `"Not Available"`) zastosowano wspólną etykietę `"Unknown"`.
+3. **Usunięcie nieklasyfikowalnych rekordów APR-DRG (40 obserwacji):** Ze zbioru usunięto dokładnie **40 wierszy** (0,017% wszystkich obserwacji), w których brakowało oceny ryzyka zgonu (`apr_risk_of_mortality`), stopień ciężkości choroby wynosił `0` (`apr_severity_of_illness_code == 0`) lub charakter leczenia opisano jako `"Not Applicable"`.
+
+## Cenzurowanie czasu pobytu i konwersja typów danych
+
+- **Ograniczenie górne zmiennej `length_of_stay`:** W rejestrze SPARCS hospitalizacje trwające 120 dni lub dłużej nie mają podanej dokładnej liczby dni i są zapisywane jako tekst `"120 +"`. Podczas zamiany na format liczbowy (`parse_number`) przypisano im wartość graniczną `120` dni. Z tego powodu oraz ze względu na wyraźną asymetrię rozkładu czasu pobytu, w dalszej części raportu do opisu danych stosujemy przede wszystkim medianę oraz rozstęp międzykwartylowy (IQR).
+- **Zmienne finansowe i kategoryczne:** Zmienne `total_costs` oraz `total_charges` zamieniono z formatu tekstowego na liczby i sprawdzono poprawność ich wartości. Zmienne kategoryczne przekształcono w bloku startowym raportu na zmienne czynnikowe (`factor`) oraz uporządkowane (`ordered factor`) z zachowaniem właściwej kolejności poziomów (dla zmiennych `age_group`, `severity` oraz `apr_risk_of_mortality`).
+
+## Podsumowanie przepływu danych
+
+Oczyszczony zbiór zapisano do pliku `dane_hudson_valley.csv` — nie zawiera on żadnych braków danych (`NA`) i liczy **237 506** kompletnych obserwacji opisanych **19** zmiennymi.
+
+```{r}
+#| label: tbl-przeplyw-danych
+#| tbl-cap: "Etapy selekcji i czyszczenia zbioru danych SPARCS (2023)"
+
+przeplyw <- tibble(
+  Etap = c(
+    "1. Surowy zbiór stanowy SPARCS (Nowy Jork, 2023)",
+    "2. Zawężenie obszaru do regionu Hudson Valley",
+    "3. Redukcja zbędnych i zduplikowanych kolumn",
+    "4. Odfiltrowanie 40 nieklasyfikowalnych rekordów APR-DRG"
+  ),
+  `Liczba obserwacji` = c("> 2 100 000", "237 546", "237 546", format(nrow(dane), big.mark = " ")),
+  `Liczba zmiennych` = c(33, 33, 19, ncol(dane)),
+  `Liczba braków (NA)` = c("—", "—", "Występowały (procedury, APR-DRG)", as.character(sum(is.na(dane))))
+)
+
+kable(przeplyw, align = c("l", "r", "r", "r"))
+```
