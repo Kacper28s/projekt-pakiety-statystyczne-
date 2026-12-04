@@ -1,8 +1,8 @@
 # Przygotowanie danych do raportu:
 # "Analiza kosztów i czasu hospitalizacji w regionie Hudson Valley (2023)"
 #
-# Wejście:  dane_szpitalne.csv – pełny zbiór SPARCS De-Identified 2023 (HealthData.gov)
-# Wyjście:  dane_hudson_valley.csv – oczyszczony zbiór dla regionu Hudson Valley
+# Wejście:  dane_szpitalne.csv - pełny zbiór SPARCS De-Identified 2023 (HealthData.gov)
+# Wyjście:  dane_hudson_valley.csv - oczyszczony zbiór dla regionu Hudson Valley
 
 library(tidyverse)
 library(janitor)
@@ -87,7 +87,7 @@ dane_hv_final <- dane_hv_czysta %>%
     ccsr_procedure_code = replace_na(ccsr_procedure_code, "None"),
     gender = if_else(gender == "U", "Unknown", gender),
     type_of_admission = if_else(type_of_admission == "Not Available", "Unknown", type_of_admission),
-    # pobyty "120 +" po konwersji dają NA – przypisujemy im 120 dni
+    # pobyty "120 +" po konwersji dają NA - przypisujemy im 120 dni
     length_of_stay = replace_na(parse_number(as.character(length_of_stay)), 120),
     total_charges = parse_number(as.character(total_charges)),
     total_costs = parse_number(as.character(total_costs))
